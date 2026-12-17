@@ -145,7 +145,7 @@ function norm(s){return String(s||'').trim().toLowerCase()}
 function hash(s){var h=7;for(var i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return h}
 function safeColor(c){return /^#[0-9a-f]{6}$/i.test(c)?c:'#5b3b2a'}
 var urls=new Map();
-function blobUrl(u){if(!/^data:image\//.test(u||''))return '';var v=urls.get(u);if(!v){var s=atob(u.slice(u.indexOf(',')+1)),a=new Uint8Array(s.length);for(var i=0;i<s.length;i++)a[i]=s.charCodeAt(i);v=URL.createObjectURL(new Blob([a],{type:'image/jpeg'}));urls.set(u,v)}return v}
+function blobUrl(u){if(/^(covers|thumbs)\/[\w.-]+\.jpg$/.test(u||''))return u;if(!/^data:image\//.test(u||''))return '';var v=urls.get(u);if(!v){var s=atob(u.slice(u.indexOf(',')+1)),a=new Uint8Array(s.length);for(var i=0;i<s.length;i++)a[i]=s.charCodeAt(i);v=URL.createObjectURL(new Blob([a],{type:'image/jpeg'}));urls.set(u,v)}return v}
 function img(b){return blobUrl(b.cover||seed.covers[b.c])}
 function small(b){return blobUrl(b.cover||(seed.thumbs||[])[b.c])}
 function toast(m){var t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(function(){t.hidden=true},3000)}
