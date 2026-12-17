@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bookshelf Admin</title>
+<style>
+body{font:15px/1.4 system-ui,sans-serif;max-width:980px;margin:0 auto;padding:16px;background:#faf6f0;color:#2b1d12}
+h1{margin:.2em 0}section{background:#fff;border:1px solid #e3d8c8;border-radius:10px;padding:12px;margin:12px 0}
+input,select,button{font:inherit;padding:6px 8px;border:1px solid #c9b9a3;border-radius:6px;background:#fff}
+button{background:#5b371f;color:#fff;border-color:#5b371f;cursor:pointer}button.alt{background:#fff;color:#5b371f}
+button:disabled{opacity:.5}label{display:block;margin:6px 0 2px;font-size:13px;color:#6b5844}
+.row{display:grid;grid-template-columns:48px 2fr 2fr 1.4fr 64px 110px 70px 36px;gap:6px;align-items:center;padding:6px 0;border-top:1px solid #f0e8dc}
+.row img{width:44px;height:62px;object-fit:cover;border-radius:3px;background:#ddd}
+.row.new{background:#fffbe6}.row input,.row select{width:100%;min-width:0;box-sizing:border-box}
+.head{font-size:12px;color:#6b5844;font-weight:600}.x{background:#fff;color:#b00;border-color:#e6b8b8;padding:4px}
+#msg{margin-left:8px;font-weight:600}.ok{color:#176b2c}.err{color:#b00}
+@media(max-width:720px){.row{grid-template-columns:48px 1fr 1fr}.head{display:none}}
+</style></head><body>
+<h1>Bookshelf Admin</h1>
+
+<section>
+<b>1. Connect to GitHub (one time)</b>
+<label>Repository (owner/name)</label><input id="repo" size="40" placeholder="deep-web08/Deep-s-Bookshelf">
+<label>Personal access token (stays only in this browser)</label><input id="tok" type="password" size="40" placeholder="github_pat_...">
+<button id="savecfg" class="alt">Save</button>
+</section>
+
+<section>
+<b>2. Add or edit books</b><br><br>
+<label>Add new books: pick one or many cover images</label>
+<input type="file" id="f" accept="image/*" multiple>
+<p style="margin:10px 0 0">
+<button id="pub">Publish to GitHub</button>
+<button id="zip" class="alt">Download as zip instead</button>
+<span id="msg"></span></p>
+</section>
+
+<input id="q" placeholder="Search books..." style="width:100%;box-sizing:border-box">
+<div class="row head"><span></span><span>Title</span><span>Series</span><span>Author</span><span>Vol</span><span>Status</span><span>Year read</span><span></span></div>
+<div id="rows">Loading...</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+var D=null,files={},prev={},$=function(i){return document.getElementById(i)};
+var STATUS={toread:'To read',reading:'Reading',finished:'Finished',dropped:'Dropped'};
+function say(t,bad){var m=$('msg');m.textContent=t;m.className=bad?'err':'ok'}
+try{$('repo').value=localStorage.ar||location.hostname.split('.')[0]+'/'+(location.pathname.split('/')[1]||'');$('tok').value=localStorage.at||''}catch(e){}
+$('savecfg').onclick=function(){try{localStorage.ar=$('repo').value.trim();localStorage.at=$('tok').value.trim();say('Saved.')}catch(e){say('Could not save here.',1)}};
+
+fetch('books.json?'+Date.now()).then(function(r){return r.json()}).then(function(d){D=d;draw()})
+ .catch(function(){$('rows').textContent='Could not load books.json. Open this page from your live site.'});
+
+function draw(){
+ var q=$('q').value.toLowerCase(),h='';$('rows').innerHTML='';
+ D.books.map(function(b,i){return [b,i]}).sort(function(a,c){return (c[0]._new?1:0)-(a[0]._new?1:0)}).forEach(function(p){
+  var b=p[0],i=p[1];
+  if(q&&!(b.title+' '+b.series+' '+b.author).toLowerCase().includes(q)&&!b._new)return;
+  var r=document.createElement('div');r.className='row'+(b._new?' new':'');
+  var src=prev[b.c]||D.thumbs[b.c]||'';
+  r.innerHTML='<img src="'+src+'" alt="">';
+  [['title','text'],['series','text'],['author','text'],['num','number']].forEach(function(k){
+   var e=document.createElement('input');e.type=k[1];e.value=b[k[0]]==null?'':b[k[0]];
+   e.oninput=function(){b[k[0]]=k[1]==='number'?(e.value===''?'':+e.value):e.value};r.appendChild(e)});
+  var s=document.createElement('select');
+  Object.keys(STATUS).forEach(function(k){var o=document.createElement('option');o.value=k;o.textContent=STATUS[k];if(b.status===k)o.selected=true;s.appendChild(o)});
+  s.onchange=function(){b.status=s.value};r.appendChild(s);
+  var y=document.createElement('input');y.type='number';y.placeholder='e.g. 2026';y.value=b.yearRead||'';
+  y.oninput=function(){b.yearRead=y.value?+y.value:''};r.appendChild(y);
+  var x=document.createElement('button');x.className='x';x.textContent='✕';x.title='Delete';
+  x.onclick=function(){if(confirm('Delete "'+b.title+'"?')){D.books.splice(i,1);draw()}};r.appendChild(x);
+  $('rows').appendChild(r)});
+}
+$('q').oninput=draw;
+
+function proc(file){return new Promise(function(res){
+ var u=URL.createObjectURL(file),im=new Image();
+ im.onload=function(){
+  function mk(w){var s=Math.min(1,w/im.naturalWidth),c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*s);c.height=Math.round(im.naturalHeight*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);return c}
+  var big=mk(420),sm=mk(240),t=document.createElement('canvas');t.width=t.height=1;
+  var x=t.getContext('2d');x.drawImage(big,0,0,1,1);var d=x.getImageData(0,0,1,1).data;
+  var col='#'+[d[0],d[1],d[2]].map(function(v){return ('0'+v.toString(16)).slice(-2)}).join('');
+  big.toBlob(function(b1){sm.toBlob(function(b2){res({big:b1,sm:b2,color:col})},'image/jpeg',.8)},'image/jpeg',.82)};
+ im.onerror=function(){res(null)};im.src=u})}
+
+$('f').onchange=async function(){
+ var list=[].slice.call(this.files);this.value='';
+ for(var k=0;k<list.length;k++){
+  var p=await proc(list[k]);if(!p)continue;
+  var n=D.covers.length;
+  D.covers.push('covers/'+n+'.jpg');D.thumbs.push('thumbs/'+n+'.jpg');
+  files['covers/'+n+'.jpg']=p.big;files['thumbs/'+n+'.jpg']=p.sm;prev[n]=URL.createObjectURL(p.sm);
+  D.books.push({_new:true,id:'b'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),
+   title:list[k].name.replace(/\.[^.]+$/,'').replace(/[_-]+/g,' '),series:'',author:'',num:'',status:'toread',added:Date.now()+k,c:n,color:p.color})}
+ draw();say(list.length+' cover(s) added. Fill in the details, then publish.')};
+
+function clean(){
+ var o=JSON.parse(JSON.stringify(D));
+ o.books=o.books.map(function(b){var c={};['id','title','series','author','num','status','yearRead','added','c','color'].forEach(function(k){if(b[k]!==''&&b[k]!=null)c[k]=b[k]});if(c.num==null)c.num='';return c});
+ return JSON.stringify(o);
+}
+function b64(blob){return new Promise(function(r){var f=new FileReader();f.onload=function(){r(f.result.split(',')[1])};f.readAsDataURL(blob)})}
+
+$('pub').onclick=async function(){
+ var repo=$('repo').value.trim(),tok=$('tok').value.trim();
+ if(!/^[\w.-]+\/[\w.-]+$/.test(repo)||!tok){say('Fill in the repository and token first.',1);return}
+ this.disabled=true;say('Publishing...');
+ function api(path,opt){return fetch('https://api.github.com/repos/'+repo+'/contents/'+path,Object.assign({headers:{Authorization:'Bearer '+tok,Accept:'application/vnd.github+json'}},opt))}
+ try{
+  var names=Object.keys(files);
+  for(var i=0;i<names.length;i++){
+   say('Uploading image '+(i+1)+' of '+names.length+'...');
+   var r=await api(names[i],{method:'PUT',body:JSON.stringify({message:'Add '+names[i],content:await b64(files[names[i]])})});
+   if(!r.ok&&r.status!==422)throw new Error('Image upload failed ('+r.status+'). Check your token and repository name.')}
+  var g=await api('books.json');if(!g.ok)throw new Error('Could not read books.json ('+g.status+'). Check your token and repository name.');
+  var sha=(await g.json()).sha;
+  var data=btoa(unescape(encodeURIComponent(clean())));
+  var p=await api('books.json',{method:'PUT',body:JSON.stringify({message:'Update books',content:data,sha:sha})});
+  if(!p.ok)throw new Error('Saving books.json failed ('+p.status+').');
+  files={};D.books.forEach(function(b){delete b._new});draw();
+  say('Published! Your site updates in 1-2 minutes. Hard-refresh to see it.');
+ }catch(e){say(e.message,1)}
+ this.disabled=false};
+
+$('zip').onclick=async function(){
+ if(typeof JSZip==='undefined'){say('Zip tool did not load. Try again.',1);return}
+ var z=new JSZip();z.file('books.json',clean());
+ Object.keys(files).forEach(function(n){z.file(n,files[n])});
+ var b=await z.generateAsync({type:'blob'}),a=document.createElement('a');
+ a.href=URL.createObjectURL(b);a.download='bookshelf-update.zip';a.click();
+ say('Unzip it and upload the contents to GitHub (books.json plus any covers/thumbs folders).')};
+</script>
+</body></html>
