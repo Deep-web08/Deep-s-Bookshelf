@@ -8,12 +8,19 @@ h1{margin:.2em 0}section{background:#fff;border:1px solid #e3d8c8;border-radius:
 input,select,button{font:inherit;padding:6px 8px;border:1px solid #c9b9a3;border-radius:6px;background:#fff}
 button{background:#5b371f;color:#fff;border-color:#5b371f;cursor:pointer}button.alt{background:#fff;color:#5b371f}
 button:disabled{opacity:.5}label{display:block;margin:6px 0 2px;font-size:13px;color:#6b5844}
-.row{display:grid;grid-template-columns:48px 2fr 2fr 1.4fr 64px 110px 70px 36px;gap:6px;align-items:center;padding:6px 0;border-top:1px solid #f0e8dc}
+.row{display:grid;grid-template-columns:48px minmax(0,2fr) minmax(0,2.6fr) minmax(0,1.4fr) 64px 110px 88px 36px;gap:6px;align-items:center;padding:6px 0;border-top:1px solid #f0e8dc}
 .row img{width:44px;height:62px;object-fit:cover;border-radius:3px;background:#ddd}
 .row.new{background:#fffbe6}.row input,.row select{width:100%;min-width:0;box-sizing:border-box}
 .head{font-size:12px;color:#6b5844;font-weight:600}.x{background:#fff;color:#b00;border-color:#e6b8b8;padding:4px}
 #msg{margin-left:8px;font-weight:600}.ok{color:#176b2c}.err{color:#b00}
-@media(max-width:720px){.row{grid-template-columns:48px 1fr 1fr}.head{display:none}}
+#repo,#tok{width:100%;max-width:520px;box-sizing:border-box;display:block;margin-bottom:8px}
+@media(max-width:720px){
+ body{padding:12px}.head{display:none}
+ .row{grid-template-columns:56px minmax(0,1fr) minmax(0,1fr) 40px;grid-template-areas:"i t t x" "i s s s" "a a n n" "st st y y";gap:8px;padding:12px 0}
+ .row>:nth-child(1){grid-area:i;width:56px;height:80px}.row>:nth-child(2){grid-area:t}.row>:nth-child(3){grid-area:s}.row>:nth-child(4){grid-area:a}
+ .row>:nth-child(5){grid-area:n}.row>:nth-child(6){grid-area:st}.row>:nth-child(7){grid-area:y}.row>:nth-child(8){grid-area:x}
+ .row input,.row select,.x{padding:10px 8px}
+}
 </style></head><body>
 <h1>Bookshelf Admin</h1>
 
@@ -59,12 +66,13 @@ function draw(){
   r.innerHTML='<img src="'+src+'" alt="">';
   [['title','text'],['series','text'],['author','text'],['num','number']].forEach(function(k){
    var e=document.createElement('input');e.type=k[1];e.value=b[k[0]]==null?'':b[k[0]];
-   e.oninput=function(){b[k[0]]=k[1]==='number'?(e.value===''?'':+e.value):e.value};r.appendChild(e)});
+   e.placeholder={title:'Title',series:'Series',author:'Author',num:'Vol'}[k[0]];e.oninput=function(){b[k[0]]=k[1]==='number'?(e.value===''?'':+e.value):e.value};r.appendChild(e)});
   var s=document.createElement('select');
   Object.keys(STATUS).forEach(function(k){var o=document.createElement('option');o.value=k;o.textContent=STATUS[k];if(b.status===k)o.selected=true;s.appendChild(o)});
-  s.onchange=function(){b.status=s.value};r.appendChild(s);
+  r.appendChild(s);
   var y=document.createElement('input');y.type='number';y.placeholder='e.g. 2026';y.value=b.yearRead||'';
-  y.oninput=function(){b.yearRead=y.value?+y.value:''};r.appendChild(y);
+  y.placeholder='Year';y.oninput=function(){b.yearRead=y.value?+y.value:''};r.appendChild(y);
+  s.onchange=function(){b.status=s.value;if(s.value==='finished'&&!b.yearRead){b.yearRead=new Date().getFullYear();y.value=b.yearRead}};
   var x=document.createElement('button');x.className='x';x.textContent='✕';x.title='Delete';
   x.onclick=function(){if(confirm('Delete "'+b.title+'"?')){D.books.splice(i,1);draw()}};r.appendChild(x);
   $('rows').appendChild(r)});
