@@ -165,6 +165,10 @@ function rebuild(){
  var m={};seed.books.forEach(function(b){m[b.id]=b});
  Object.keys(over).forEach(function(id){m[id]=Object.assign({},m[id],over[id],{id:id})});
  books=Object.keys(m).map(function(k){return m[k]}).filter(function(b){return !b.deleted});
+ /* every volume in a series wears the spine colour of its first volume */
+ var first={};
+ books.forEach(function(b){var k=norm(b.series);if(!k)return;var n=(b.num===''||b.num==null)?1e9:+b.num,f=first[k];if(!f||n<f.n||(n===f.n&&String(b.title).localeCompare(String(f.b.title))<0))first[k]={n:n,b:b}});
+ books=books.map(function(b){var k=norm(b.series),f=k&&first[k];return f&&f.b!==b?Object.assign({},b,{color:f.b.color}):b});
 }
 function groups(){
  var g={};books.forEach(function(b){var k=norm(b.series)||'~';(g[k]=g[k]||{key:k,name:(b.series||'').trim()||'Standalone',items:[]}).items.push(b)});
