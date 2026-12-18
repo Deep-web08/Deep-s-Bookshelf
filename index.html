@@ -222,7 +222,7 @@ function groups(){
 }
 function score(g){
  if(sort==='rating')return ratings[g.key]||0;
- return Math.max.apply(null,g.items.map(function(b){return sort==='added'?+b.added||0:+b.readAt||(hasYear(b)?Date.UTC(+b.yearRead,0):0)}));
+ return Math.max.apply(null,g.items.map(function(b){return sort==='added'?+b.added||0:+b.readAt||(hasYear(b)?(b.added&&new Date(+b.added).getFullYear()===+b.yearRead?+b.added:Date.UTC(+b.yearRead,0)):0)}));
 }
 function matches(b){if(st&&(b.status||'toread')!==st)return false;var n=norm(q);return !n||norm(b.title+' '+b.series+' '+b.author).indexOf(n)>-1}
 function bookHtml(b){

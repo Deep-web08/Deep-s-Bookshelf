@@ -72,7 +72,7 @@ function draw(){
   r.appendChild(s);
   var y=document.createElement('input');y.type='number';y.placeholder='e.g. 2026';y.value=b.yearRead||'';
   y.placeholder='Year';y.oninput=function(){b.yearRead=y.value?+y.value:''};r.appendChild(y);
-  s.onchange=function(){b.status=s.value;if(s.value==='finished'&&!b.yearRead){b.yearRead=new Date().getFullYear();y.value=b.yearRead}};
+  s.onchange=function(){b.status=s.value;if(s.value==='finished'){if(!b.yearRead){b.yearRead=new Date().getFullYear();y.value=b.yearRead}b.readAt=Date.now()}else delete b.readAt};
   var x=document.createElement('button');x.className='x';x.textContent='✕';x.title='Delete';
   x.onclick=function(){if(confirm('Delete "'+b.title+'"?')){D.books.splice(i,1);draw()}};r.appendChild(x);
   $('rows').appendChild(r)});
@@ -102,7 +102,7 @@ $('f').onchange=async function(){
 
 function clean(){
  var o=JSON.parse(JSON.stringify(D));
- o.books=o.books.map(function(b){var c={};['id','title','series','author','num','status','yearRead','added','c','color'].forEach(function(k){if(b[k]!==''&&b[k]!=null)c[k]=b[k]});if(c.num==null)c.num='';return c});
+ o.books=o.books.map(function(b){var c={};['id','title','series','author','num','status','yearRead','readAt','added','c','color'].forEach(function(k){if(b[k]!==''&&b[k]!=null)c[k]=b[k]});if(c.num==null)c.num='';return c});
  return JSON.stringify(o);
 }
 function b64(blob){return new Promise(function(r){var f=new FileReader();f.onload=function(){r(f.result.split(',')[1])};f.readAsDataURL(blob)})}
