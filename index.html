@@ -109,6 +109,7 @@ button.spine .t{display:none}
 .bk-a{font:600 15px var(--serif)}
 .bk-r{color:#f0cd6c;font-size:17px;letter-spacing:.12em}
 .bk-y{font-size:11px;color:#d8ccb2}
+@media (max-width:640px){.plate{font-size:11.5px;padding:3px 3px 4px}.board{padding:6px 3px 8px}}
 @media (max-width:640px){.bk{gap:4px;padding:9px 8px}.bk-s{font-size:15px;-webkit-line-clamp:4}}
 .spine .n,.side.left .num{display:flex;align-items:center;justify-content:center;line-height:1;padding:0;font-variant-numeric:lining-nums tabular-nums;font-feature-settings:'lnum' 1}
 </style>
@@ -190,19 +191,24 @@ function render(){
  var narrow=window.innerWidth<=640,css=getComputedStyle(document.documentElement);
  var each=faces?Math.round(parseInt(css.getPropertyValue('--h'))*.66)+10:parseInt(css.getPropertyValue('--bw'))||48;
  var width=cs.clientWidth-(narrow?14:28),minSeg=Math.min(each*2+16,width),parts=[],rows=[];
- function segment(g,list,cont){
-  return {w:Math.min(width,Math.max(minSeg,list.length*each+16)),html:'<div class="inner">'+list.map(bookHtml).join('')+'</div><div class="board"><span class="plate" title="'+esc(g.name)+'"><span>'+esc(g.name)+(cont?' (continued)':'')+'</span></span></div>'};
+ function segment(g,list,cont,fw){
+  var w=fw||Math.min(width,Math.max(minSeg,list.length*each+16)),small_=w<120;
+  return {w:w,html:'<div class="inner">'+list.map(bookHtml).join('')+'</div><div class="board"><span class="plate'+(cont?' cont':'')+'" title="'+esc(g.name)+'"><span>'+(cont&&small_?'\u21b3 ':'')+esc(g.name)+(cont&&!small_?' (continued)':'')+'</span></span></div>'};
  }
  function shelf(row,full){rows.push(row.map(function(p){return '<div class="seg" style="--sw:'+p.w+'px'+(full?';flex-grow:1':'')+'">'+p.html+'</div>'}).join('')+(full?'':'<div class="seg fill"><div class="inner"></div><div class="board"></div></div>'))}
  if(sort||narrow){
-  var row=[],x=0;
+  /* continuous flow: books sit one after another; a series that does not fit splits and carries on in the next row */
+  var row=[],x=0,pad=12,minW=64;
   shown.forEach(function(g){
    var i=0,len=g.items.length;
    while(i<len){
-    var rem=len-i,n=Math.min(rem,Math.floor((width-x-16)/each));
-    if(rem-n===1)n--;
-    if(x&&(n<Math.min(2,rem)||x+Math.max(minSeg,n*each+16)>width)){shelf(row,!narrow&&width-x<=Math.max(each*2,row.length*16));row=[];x=0;continue}
-    n=Math.max(1,n);var p=segment(g,g.items.slice(i,i+n),i);row.push(p);x+=p.w;i+=n;
+    var rem=len-i,n=Math.min(rem,Math.floor((width-x-pad)/each));
+    while(n>0&&Math.max(n*each+pad,minW)>width-x)n--;
+    if(n<1){
+     if(x){shelf(row,!narrow&&width-x<=Math.max(each*2,row.length*16));row=[];x=0;continue}
+     n=1;
+    }
+    var p=segment(g,g.items.slice(i,i+n),i,Math.min(width,Math.max(n*each+pad,minW)));row.push(p);x+=p.w;i+=n;
    }
   });
   if(row.length)shelf(row,false);
