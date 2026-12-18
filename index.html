@@ -234,7 +234,7 @@ function field(l,id,v,type){return '<label>'+l+'<input id="'+id+'" type="'+(type
 function open(id){
  var b=books.find(function(x){return x.id===id});if(!b)return;
  $('layer').innerHTML='<div class="overlay" role="dialog" aria-modal="true" aria-label="Book"><div class="sheet">'+
- '<div class="stage" id="stage"><div class="book3d" id="b3d" style="--c:'+safeColor(b.color)+'"><img class="front" draggable="false" alt="Cover of '+esc(b.title)+'" src="'+img(b)+'"><div class="back" id="back"></div><div class="side left '+esc(b.status||'toread')+'"><span class="art" style="background-image:url('+img(b)+')"></span>'+(b.num!==''&&b.num!=null?'<span class="num">'+esc(b.num)+'</span>':'')+'</div><div class="side right"></div><div class="top"></div><div class="bot"></div></div><div class="hint">Drag the book to turn it</div></div>'+
+ '<div class="stage" id="stage"><div class="book3d" id="b3d" style="--c:'+safeColor(b.color)+'"><img class="front" draggable="false" alt="Cover of '+esc(b.title)+'" src="'+(small(b)||img(b))+'"><div class="back" id="back"></div><div class="side left '+esc(b.status||'toread')+'"><span class="art" style="background-image:url('+small(b)+')"></span>'+(b.num!==''&&b.num!=null?'<span class="num">'+esc(b.num)+'</span>':'')+'</div><div class="side right"></div><div class="top"></div><div class="bot"></div></div><div class="hint">Drag the book to turn it</div></div>'+
  '<div class="info"><h2>'+esc(b.title||'Untitled')+'</h2>'+field('Title','e-title',b.title)+'<label>Series<textarea id="e-series" rows="2">'+esc(b.series)+'</textarea></label>'+
  '<div class="two">'+field('Book number','e-num',b.num,'number')+'<label>Status<select id="e-status">'+opts(b.status||'toread')+'</select></label></div>'+field('Author','e-author',b.author)+
  field('Year read','e-year',b.yearRead||'','number')+
@@ -247,11 +247,12 @@ function open(id){
  s.onpointerdown=function(e){down=e.clientX;k.style.animation='none';try{s.setPointerCapture(e.pointerId)}catch(_){}};
  s.onpointermove=function(e){if(down===null)return;ang+=(e.clientX-down)*.8;down=e.clientX;k.style.transform='rotateY('+ang+'deg)'};
  s.onpointerup=s.onpointercancel=function(){down=null};
+ var full=img(b);if(full&&full!==small(b)){var pre=new Image();pre.onload=function(){var f=document.querySelector('#b3d .front');if(f&&$('layer').dataset.id===id)f.src=full};pre.src=full}
  var ov=document.querySelector('.overlay');try{$('x').focus({preventScroll:true})}catch(e){}if(ov)ov.scrollTop=0;
 }
 function drawBack(b){
  var el=$('back');if(!el)return;var r=b.series?ratings[norm(b.series)]||0:0,num=b.num!==''&&b.num!=null;
- el.style.backgroundImage='linear-gradient(rgba(14,9,6,.74),rgba(14,9,6,.86)),url('+img(b)+')';
+ el.style.backgroundImage='linear-gradient(rgba(14,9,6,.74),rgba(14,9,6,.86)),url('+small(b)+')';
  el.innerHTML='<div class="bk"><div class="bk-s">'+esc(b.series||b.title||'Untitled')+'</div>'+(num?'<div class="bk-v">Volume '+esc(b.num)+'</div>':'')+'<div class="bk-o">❖</div>'+(b.author?'<div class="bk-a">'+esc(b.author)+'</div>':'')+(r?'<div class="bk-r" role="img" aria-label="Rated '+r+' of 5">'+'★★★★★'.slice(0,r)+'☆☆☆☆☆'.slice(0,5-r)+'</div>':'')+(hasYear(b)?'<div class="bk-y">Read in '+esc(b.yearRead)+'</div>':'')+'</div>';
 }
 function drawRating(b){
