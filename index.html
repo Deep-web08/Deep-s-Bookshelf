@@ -114,7 +114,10 @@ button.spine .t{display:none}
 .spine .n,.side.left .num{display:flex;align-items:center;justify-content:center;line-height:1;padding:0;font-variant-numeric:lining-nums tabular-nums;font-feature-settings:'lnum' 1}
 /* ornament in the plain band of each spine: grey pattern overlaid on the (evened-out) series colour, so every series shows it at similar strength */
 .spine{background-color:var(--c);background-image:var(--pat,url(pattern-spine-color.jpg));background-size:cover;background-position:center;background-blend-mode:screen}
-.side.left{background-color:var(--c);background-image:linear-gradient(90deg,rgba(0,0,0,.4),rgba(255,255,255,.2),rgba(0,0,0,.4)),var(--pat,url(pattern-spine-color.jpg));background-size:auto,cover;background-position:center;background-blend-mode:normal,screen}
+.side.left{background-color:var(--c);background-image:var(--pat,url(pattern-spine-color.jpg));background-size:cover;background-position:center;background-blend-mode:screen}
+/* zoomed book: keep the pattern bright, only a soft edge shade */
+.side.left::after{background:linear-gradient(90deg,rgba(0,0,0,.28),rgba(255,255,255,0) 18%,rgba(255,255,255,.08) 40%,rgba(255,255,255,0) 62%,rgba(0,0,0,.26))}
+.side.left .art{filter:none}
 /* volume number sits just under the cloud band instead of at the very bottom */
 .spine .n,.spine.reading .n,.spine.toread .n{top:calc(50% + 24px);bottom:auto}
 .spine::before{top:calc(50% + 37px);bottom:auto}
