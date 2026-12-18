@@ -135,7 +135,7 @@ button.spine .t{display:none}
 <input type="search" id="q" placeholder="Find a title, series or author" aria-label="Search">
 <select id="st" aria-label="Status"><option value="">All books</option><option value="toread">To read</option><option value="reading">Reading</option><option value="finished">Finished</option><option value="dropped">Dropped</option></select>
 <select id="yr" aria-label="Year read"></select>
-<select id="sort" aria-label="Sort"><option value="">Sort: Shelf order</option><option value="az">Sort: A to Z</option><option value="added">Sort: Recently added</option><option value="read">Sort: Recently read</option><option value="rating">Sort: Top rated</option></select>
+<select id="sort" aria-label="Sort"><option value="added">Sort: Recently added</option><option value="read">Sort: Recently read</option><option value="az">Sort: A to Z</option><option value="za">Sort: Z to A</option><option value="rating">Sort: Top rated</option></select>
 <button class="btn" id="mode" aria-pressed="false">Show covers</button>
 <button class="btn" id="random">Pick one for me</button>
 <button class="btn" id="lamp">Lamp</button>
@@ -147,7 +147,7 @@ button.spine .t{display:none}
 (function(){
 var STATUS={toread:'To read',reading:'Reading',finished:'Finished',dropped:'Dropped'};
 var seed={books:[],covers:[],order:[]},over={},books=[],col=null,loaded=false,dbReady=false;
-var q='',st='',yr='',sort='',faces=false,staging=null,ratings={},meta=null;
+var q='',st='',yr='',sort='added',faces=false,staging=null,ratings={},meta=null;
 function hasYear(b){return b.status==='finished'&&+b.yearRead>0}
 function yearOk(b){return !yr||(yr==='none'?b.status==='finished'&&!hasYear(b):hasYear(b)&&String(b.yearRead)===yr)}
 function fillYears(){
@@ -218,7 +218,7 @@ function rebuild(){
 function groups(){
  var g={};books.forEach(function(b){var k=norm(b.series)||'~';(g[k]=g[k]||{key:k,name:(b.series||'').trim()||'Standalone',items:[]}).items.push(b)});
  return Object.keys(g).map(function(k){g[k].items.sort(function(a,b){return (a.num===''||a.num==null?1e9:+a.num)-(b.num===''||b.num==null?1e9:+b.num)||String(a.title).localeCompare(String(b.title))});return g[k]})
- .sort(function(a,b){if(sort){var az=(a.key==='~')-(b.key==='~')||a.name.localeCompare(b.name,undefined,{numeric:true});return sort==='az'?az:(score(b)-score(a))||az}var i=seed.order.indexOf(a.key),j=seed.order.indexOf(b.key);if(i<0)i=1e6;if(j<0)j=1e6;return i-j||(a.key==='~')-(b.key==='~')||a.name.localeCompare(b.name)});
+ .sort(function(a,b){if(sort){var az=(a.key==='~')-(b.key==='~')||a.name.localeCompare(b.name,undefined,{numeric:true});return sort==='az'?az:sort==='za'?((a.key==='~')-(b.key==='~')||-a.name.localeCompare(b.name,undefined,{numeric:true})):(score(b)-score(a))||az}var i=seed.order.indexOf(a.key),j=seed.order.indexOf(b.key);if(i<0)i=1e6;if(j<0)j=1e6;return i-j||(a.key==='~')-(b.key==='~')||a.name.localeCompare(b.name)});
 }
 function score(g){
  if(sort==='rating')return ratings[g.key]||0;
