@@ -194,14 +194,14 @@ function render(){
   return {w:Math.min(width,Math.max(minSeg,list.length*each+16)),html:'<div class="inner">'+list.map(bookHtml).join('')+'</div><div class="board"><span class="plate" title="'+esc(g.name)+'"><span>'+esc(g.name)+(cont?' (continued)':'')+'</span></span></div>'};
  }
  function shelf(row,full){rows.push(row.map(function(p){return '<div class="seg" style="--sw:'+p.w+'px'+(full?';flex-grow:1':'')+'">'+p.html+'</div>'}).join('')+(full?'':'<div class="seg fill"><div class="inner"></div><div class="board"></div></div>'))}
- if(sort){
+ if(sort||narrow){
   var row=[],x=0;
   shown.forEach(function(g){
    var i=0,len=g.items.length;
    while(i<len){
     var rem=len-i,n=Math.min(rem,Math.floor((width-x-16)/each));
     if(rem-n===1)n--;
-    if(x&&(n<Math.min(2,rem)||x+Math.max(minSeg,n*each+16)>width)){shelf(row,width-x<=Math.max(each*2,row.length*16));row=[];x=0;continue}
+    if(x&&(n<Math.min(2,rem)||x+Math.max(minSeg,n*each+16)>width)){shelf(row,!narrow&&width-x<=Math.max(each*2,row.length*16));row=[];x=0;continue}
     n=Math.max(1,n);var p=segment(g,g.items.slice(i,i+n),i);row.push(p);x+=p.w;i+=n;
    }
   });
