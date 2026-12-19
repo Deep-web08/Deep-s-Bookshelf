@@ -77,6 +77,7 @@ label{display:flex;flex-direction:column;gap:3px;font-size:.78rem;color:var(--mu
 textarea{font:inherit;resize:none;field-sizing:content;min-height:3.2em;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:9px 11px}
 label>*{color:var(--ink);font-size:15px;width:100%}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.vrow{display:flex;flex-direction:column;gap:2px;font-size:.78rem;color:var(--muted)}.vrow b{font-weight:500;font-size:15px;color:var(--ink)}
 .acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:auto}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:max(18px,env(safe-area-inset-bottom,0px));z-index:30;background:var(--panel);border:1px solid var(--brass);padding:9px 16px;border-radius:8px;max-width:90vw}
 @media (max-width:640px){:root{--h:206px;--bw:44px}h1{font-size:2rem}.case{padding:0 7px 10px}.crown{margin:0 -5px}.sheet{grid-template-columns:minmax(0,1fr);padding:16px}.book3d{--w:160px;--bh:240px}.stage{min-height:280px}}
@@ -130,7 +131,7 @@ button.spine .t{display:none}
 </style>
 <div class="wrap">
 <header><div><h1>Deep's Bookshelf</h1><div class="counts" id="counts">Carrying your books to the shelf…</div></div>
-<div><input type="file" id="file" accept="image/*" multiple hidden><button class="btn primary" id="add">Add books</button></div></header>
+<div><input type="file" id="file" accept="image/*" multiple hidden><button class="btn primary" id="add" hidden>Add books</button></div></header>
 <div class="bar">
 <input type="search" id="q" placeholder="Find a title, series or author" aria-label="Search">
 <select id="st" aria-label="Status"><option value="">All books</option><option value="toread">To read</option><option value="reading">Reading</option><option value="finished">Finished</option><option value="dropped">Dropped</option></select>
@@ -147,7 +148,7 @@ button.spine .t{display:none}
 (function(){
 var STATUS={toread:'To read',reading:'Reading',finished:'Finished',dropped:'Dropped'};
 var seed={books:[],covers:[],order:[]},over={},books=[],col=null,loaded=false,dbReady=false;
-var q='',st='',yr='',sort='added',faces=false,staging=null,ratings={},meta=null;
+var ro=true,q='',st='',yr='',sort='added',faces=false,staging=null,ratings={},meta=null;
 function hasYear(b){return b.status==='finished'&&+b.yearRead>0}
 function yearOk(b){return !yr||(yr==='none'?b.status==='finished'&&!hasYear(b):hasYear(b)&&String(b.yearRead)===yr)}
 function fillYears(){
@@ -215,13 +216,15 @@ function rebuild(){
  books.forEach(function(b){var k=norm(b.series);if(!k)return;var n=(b.num===''||b.num==null)?1e9:+b.num,f=first[k];if(!f||n<f.n||(n===f.n&&String(b.title).localeCompare(String(f.b.title))<0))first[k]={n:n,b:b}});
  books=books.map(function(b){var k=norm(b.series),f=k&&first[k];return f&&f.b!==b?Object.assign({},b,{color:f.b.color}):b});
 }
+function rating(b){var k=norm(b.series);if(k&&ratings[k])return ratings[k];if(k){var m=books.find(function(x){return norm(x.series)===k&&+x.rating>0});return m?+m.rating:0}return +b.rating>0?+b.rating:0}
+function fmtR(r){return (r%1?r.toFixed(1):String(r))+'/5'}
 function groups(){
  var g={};books.forEach(function(b){var k=norm(b.series)||'~';(g[k]=g[k]||{key:k,name:(b.series||'').trim()||'Standalone',items:[]}).items.push(b)});
  return Object.keys(g).map(function(k){g[k].items.sort(function(a,b){return (a.num===''||a.num==null?1e9:+a.num)-(b.num===''||b.num==null?1e9:+b.num)||String(a.title).localeCompare(String(b.title))});return g[k]})
  .sort(function(a,b){if(sort){var az=(a.key==='~')-(b.key==='~')||a.name.localeCompare(b.name,undefined,{numeric:true});return sort==='az'?az:sort==='za'?((a.key==='~')-(b.key==='~')||-a.name.localeCompare(b.name,undefined,{numeric:true})):(score(b)-score(a))||az}var i=seed.order.indexOf(a.key),j=seed.order.indexOf(b.key);if(i<0)i=1e6;if(j<0)j=1e6;return i-j||(a.key==='~')-(b.key==='~')||a.name.localeCompare(b.name)});
 }
 function score(g){
- if(sort==='rating')return ratings[g.key]||0;
+ if(sort==='rating')return Math.max.apply(null,g.items.map(rating));
  return Math.max.apply(null,g.items.map(function(b){return sort==='added'?+b.added||0:+b.readAt||(hasYear(b)?(b.added&&new Date(+b.added).getFullYear()===+b.yearRead?+b.added:Date.UTC(+b.yearRead,0)):0)}));
 }
 function matches(b){if(st&&(b.status||'toread')!==st)return false;var n=norm(q);return !n||norm(b.title+' '+b.series+' '+b.author).indexOf(n)>-1}
@@ -286,15 +289,20 @@ if(!$('case').previousElementSibling.classList.contains('crown'))$('case').inser
 function close(){$('layer').innerHTML='';staging=null}
 function opts(s){return Object.keys(STATUS).map(function(k){return '<option value="'+k+'"'+(k===s?' selected':'')+'>'+STATUS[k]+'</option>'}).join('')}
 function field(l,id,v,type){return '<label>'+l+'<input id="'+id+'" type="'+(type||'text')+'" value="'+esc(v)+'"'+(type==='number'?' min="0" step="0.5"':'')+'></label>'}
+function viewInfo(b){
+ var r=rating(b);
+ function row(l,v){return v===''||v==null?'':'<div class="vrow"><span>'+l+'</span><b>'+esc(v)+'</b></div>'}
+ return '<div class="info"><h2>'+esc(b.title||'Untitled')+'</h2>'+row('Series',b.series)+row('Book number',b.num)+row('Status',STATUS[b.status]||'To read')+row('Author',b.author)+(hasYear(b)?row('Read in',b.yearRead):'')+(r?row('Rating',fmtR(r)):'')+'<div class="acts"><button class="btn primary" id="x">Put it back</button></div></div>';
+}
 function open(id){
  var b=books.find(function(x){return x.id===id});if(!b)return;
  $('layer').innerHTML='<div class="overlay" role="dialog" aria-modal="true" aria-label="Book"><div class="sheet">'+
  '<div class="stage" id="stage"><div class="book3d '+patClass(b.color)+'" id="b3d" style="--c:'+bandColor(b.color)+'"><img class="front" draggable="false" alt="Cover of '+esc(b.title)+'" src="'+(small(b)||img(b))+'"><div class="back" id="back"></div><div class="side left '+esc(b.status||'toread')+'"><span class="art" style="background-image:url('+small(b)+')"></span>'+(b.num!==''&&b.num!=null?'<span class="num">'+esc(b.num)+'</span>':'')+'</div><div class="side right"></div><div class="top"></div><div class="bot"></div></div><div class="hint">Drag the book to turn it</div></div>'+
- '<div class="info"><h2>'+esc(b.title||'Untitled')+'</h2>'+field('Title','e-title',b.title)+'<label>Series<textarea id="e-series" rows="2">'+esc(b.series)+'</textarea></label>'+
+ (ro?viewInfo(b):'<div class="info"><h2>'+esc(b.title||'Untitled')+'</h2>'+field('Title','e-title',b.title)+'<label>Series<textarea id="e-series" rows="2">'+esc(b.series)+'</textarea></label>'+
  '<div class="two">'+field('Book number','e-num',b.num,'number')+'<label>Status<select id="e-status">'+opts(b.status||'toread')+'</select></label></div>'+field('Author','e-author',b.author)+
  field('Year read','e-year',b.yearRead||'','number')+
  (b.series?'<label class="check"><input type="checkbox" id="e-all">Use this year for every finished book in the series</label><div class="rate" id="rate"></div>':'')+
- '<div class="acts"><button class="btn" id="del" style="margin-right:auto">Remove</button><button class="btn" id="x">Put it back</button><button class="btn primary" id="save">Save changes</button></div></div></div></div>';
+ '<div class="acts"><button class="btn" id="del" style="margin-right:auto">Remove</button><button class="btn" id="x">Put it back</button><button class="btn primary" id="save">Save changes</button></div></div>')+'</div></div>';
  $('layer').dataset.id=id;
  drawRating(b);
  drawBack(b);
@@ -306,9 +314,9 @@ function open(id){
  var ov=document.querySelector('.overlay');try{$('x').focus({preventScroll:true})}catch(e){}if(ov)ov.scrollTop=0;
 }
 function drawBack(b){
- var el=$('back');if(!el)return;var r=b.series?ratings[norm(b.series)]||0:0,num=b.num!==''&&b.num!=null;
+ var el=$('back');if(!el)return;var r=rating(b),num=b.num!==''&&b.num!=null;
  el.style.backgroundImage='linear-gradient(rgba(14,9,6,.74),rgba(14,9,6,.86)),url('+small(b)+')';
- el.innerHTML='<div class="bk"><div class="bk-s">'+esc(b.series||b.title||'Untitled')+'</div>'+(num?'<div class="bk-v">Volume '+esc(b.num)+'</div>':'')+'<div class="bk-o">❖</div>'+(b.author?'<div class="bk-a">'+esc(b.author)+'</div>':'')+(r?'<div class="bk-r" role="img" aria-label="Rated '+r+' of 5">'+'★★★★★'.slice(0,r)+'☆☆☆☆☆'.slice(0,5-r)+'</div>':'')+(hasYear(b)?'<div class="bk-y">Read in '+esc(b.yearRead)+'</div>':'')+'</div>';
+ el.innerHTML='<div class="bk"><div class="bk-s">'+esc(b.series||b.title||'Untitled')+'</div>'+(num?'<div class="bk-v">Volume '+esc(b.num)+'</div>':'')+'<div class="bk-o">❖</div>'+(b.author?'<div class="bk-a">'+esc(b.author)+'</div>':'')+(r?'<div class="bk-r" role="img" aria-label="Rated '+fmtR(r)+'">★ '+fmtR(r)+'</div>':'')+(hasYear(b)?'<div class="bk-y">Read in '+esc(b.yearRead)+'</div>':'')+'</div>';
 }
 function drawRating(b){
  var el=$('rate');if(!el)return;var k=norm(b.series),r=ratings[k]||0;
@@ -381,7 +389,7 @@ var rt,lastW=window.innerWidth;addEventListener('resize',function(){clearTimeout
 fetch('books.json').then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(d){seed=d;loaded=true;rebuild();render()})
 .catch(function(){var l=$('loading');if(l)l.textContent='Your books did not load. Reload the page to try again.'});
 Promise.resolve(window.claude&&window.claude.use?window.claude.use('db'):null).then(function(db){
- if(!db)return;col=db.collection('books');meta=db.doc('meta/ratings');
+ if(!db)return;ro=false;$('add').hidden=false;col=db.collection('books');meta=db.doc('meta/ratings');
  meta.onSnapshot(function(s){var d=s.exists?s.data():null;ratings={};((d&&d.list)||[]).forEach(function(x){ratings[x.s]=+x.n||0});render()},function(){});
  col.onSnapshot(function(s){over={};s.docs.forEach(function(d){over[d.id]=Object.assign({},d.data())});rebuild();render()},function(){toast('Lost the connection to your saved changes.')});
 }).catch(function(){});

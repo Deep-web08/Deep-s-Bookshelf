@@ -8,7 +8,7 @@ h1{margin:.2em 0}section{background:#fff;border:1px solid #e3d8c8;border-radius:
 input,select,button{font:inherit;padding:6px 8px;border:1px solid #c9b9a3;border-radius:6px;background:#fff}
 button{background:#5b371f;color:#fff;border-color:#5b371f;cursor:pointer}button.alt{background:#fff;color:#5b371f}
 button:disabled{opacity:.5}label{display:block;margin:6px 0 2px;font-size:13px;color:#6b5844}
-.row{display:grid;grid-template-columns:48px minmax(0,2fr) minmax(0,2.6fr) minmax(0,1.4fr) 64px 110px 88px 36px;gap:6px;align-items:center;padding:6px 0;border-top:1px solid #f0e8dc}
+.row{display:grid;grid-template-columns:48px minmax(0,2fr) minmax(0,2.6fr) minmax(0,1.4fr) 64px 110px 88px 74px 36px;gap:6px;align-items:center;padding:6px 0;border-top:1px solid #f0e8dc}
 .row img{width:44px;height:62px;object-fit:cover;border-radius:3px;background:#ddd}
 .row.new{background:#fffbe6}.row input,.row select{width:100%;min-width:0;box-sizing:border-box}
 .head{font-size:12px;color:#6b5844;font-weight:600}.x{background:#fff;color:#b00;border-color:#e6b8b8;padding:4px}
@@ -16,9 +16,9 @@ button:disabled{opacity:.5}label{display:block;margin:6px 0 2px;font-size:13px;c
 #repo,#tok{width:100%;max-width:520px;box-sizing:border-box;display:block;margin-bottom:8px}
 @media(max-width:720px){
  body{padding:12px}.head{display:none}
- .row{grid-template-columns:56px minmax(0,1fr) minmax(0,1fr) 40px;grid-template-areas:"i t t x" "i s s s" "a a n n" "st st y y";gap:8px;padding:12px 0}
+ .row{grid-template-columns:56px minmax(0,1fr) minmax(0,1fr) 40px;grid-template-areas:"i t t x" "i s s s" "a a n n" "st st y g";gap:8px;padding:12px 0}
  .row>:nth-child(1){grid-area:i;width:56px;height:80px}.row>:nth-child(2){grid-area:t}.row>:nth-child(3){grid-area:s}.row>:nth-child(4){grid-area:a}
- .row>:nth-child(5){grid-area:n}.row>:nth-child(6){grid-area:st}.row>:nth-child(7){grid-area:y}.row>:nth-child(8){grid-area:x}
+ .row>:nth-child(5){grid-area:n}.row>:nth-child(6){grid-area:st}.row>:nth-child(7){grid-area:y}.row>:nth-child(8){grid-area:g}.row>:nth-child(9){grid-area:x}
  .row input,.row select,.x{padding:10px 8px}
 }
 </style></head><body>
@@ -42,7 +42,7 @@ button:disabled{opacity:.5}label{display:block;margin:6px 0 2px;font-size:13px;c
 </section>
 
 <input id="q" placeholder="Search books..." style="width:100%;box-sizing:border-box">
-<div class="row head"><span></span><span>Title</span><span>Series</span><span>Author</span><span>Vol</span><span>Status</span><span>Year read</span><span></span></div>
+<div class="row head"><span></span><span>Title</span><span>Series</span><span>Author</span><span>Vol</span><span>Status</span><span>Year read</span><span>Rating /5</span><span></span></div>
 <div id="rows">Loading...</div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
@@ -73,6 +73,9 @@ function draw(){
   var y=document.createElement('input');y.type='number';y.placeholder='e.g. 2026';y.value=b.yearRead||'';
   y.placeholder='Year';y.oninput=function(){b.yearRead=y.value?+y.value:''};r.appendChild(y);
   s.onchange=function(){b.status=s.value;if(s.value==='finished'){if(!b.yearRead){b.yearRead=new Date().getFullYear();y.value=b.yearRead}b.readAt=Date.now()}else delete b.readAt};
+  var g=document.createElement('input');g.type='number';g.min=0;g.max=5;g.step=0.1;g.placeholder='/5';g.title='Rating out of 5 (shared by the whole series)';g.value=b.rating||'';
+  g.oninput=function(){var v=g.value===''?'':Math.min(5,Math.max(0,Math.round(+g.value*10)/10));b.rating=v};
+  g.onchange=function(){var k=(b.series||'').trim().toLowerCase();if(k)D.books.forEach(function(o){if((o.series||'').trim().toLowerCase()===k)o.rating=b.rating});draw()};r.appendChild(g);
   var x=document.createElement('button');x.className='x';x.textContent='✕';x.title='Delete';
   x.onclick=function(){if(confirm('Delete "'+b.title+'"?')){D.books.splice(i,1);draw()}};r.appendChild(x);
   $('rows').appendChild(r)});
@@ -102,7 +105,7 @@ $('f').onchange=async function(){
 
 function clean(){
  var o=JSON.parse(JSON.stringify(D));
- o.books=o.books.map(function(b){var c={};['id','title','series','author','num','status','yearRead','readAt','added','c','color'].forEach(function(k){if(b[k]!==''&&b[k]!=null)c[k]=b[k]});if(c.num==null)c.num='';return c});
+ o.books=o.books.map(function(b){var c={};['id','title','series','author','num','status','yearRead','readAt','rating','added','c','color'].forEach(function(k){if(b[k]!==''&&b[k]!=null)c[k]=b[k]});if(c.num==null)c.num='';return c});
  return JSON.stringify(o);
 }
 function b64(blob){return new Promise(function(r){var f=new FileReader();f.onload=function(){r(f.result.split(',')[1])};f.readAsDataURL(blob)})}
